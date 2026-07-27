@@ -1,0 +1,6 @@
+# SCDCC (Combat Disable/Cooldown Core) - shared infrastructure, no admin
+# commands of its own. This file is safe to edit live (restart to apply -
+# nothing currently triggers a live reload since there's no /scdcc command).
+
+teams:
+  request-timeout-seconds: 30

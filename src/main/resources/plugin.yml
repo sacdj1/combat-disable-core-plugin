@@ -1,0 +1,9 @@
+name: SCDCC
+version: ${version}
+main: dev.sacdj.scdcc.ScdccPlugin
+api-version: '26.2'
+author: sacdj
+description: Combat Disable/Cooldown Core - shared, optional infrastructure for the SCDI/SCDE/SCCI family (combined actionbar status, unified teams). No commands or permissions of its own - install alongside any SCDI-family product that wants it.
+# classic plugin.yml, not paper-plugin.yml - same portability rationale as
+# the rest of the family: loads on Spigot/CraftBukkit/Paper/Purpur/
+# Pufferfish and every other Paper-family fork, not just Paper itself.
