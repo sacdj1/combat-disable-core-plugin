@@ -1,6 +1,156 @@
-# SCDCC (Combat Disable/Cooldown Core) - shared infrastructure, no admin
-# commands of its own. This file is safe to edit live (restart to apply -
-# nothing currently triggers a live reload since there's no /scdcc command).
+# SCDCC (Combat Disable/Cooldown Core) - shared infrastructure. Safe to
+# edit live and reload with /scdcc reload.
+
+# per-product, per-key config overrides - empty by default (nothing
+# forced, every product stays fully independent, exactly as if SCDCC's
+# override system didn't exist at all). Each key listed under a product
+# forces that value on that product's config in memory, regardless of
+# what its own config.yml says - useful for e.g. forcing combat.duration-ms
+# and combat.retag-resets-timer to match across SCDI/SCDE/SCCI so their
+# timers stay in lockstep, without losing independence on everything else
+# (e.g. proximity.enabled can still differ per product). Any key from any
+# product's own config.yml can go here - not limited to a fixed list.
+#
+# overrides:
+#   scdi:
+#     combat.duration-ms: 10000
+#     combat.retag-resets-timer: true
+#   scde:
+#     combat.duration-ms: 10000
+#     combat.retag-resets-timer: true
+#   scci:
+#     combat.duration-ms: 10000
+#     combat.retag-resets-timer: true
+overrides: {}
 
 teams:
   request-timeout-seconds: 30
+
+# "one-shot" = a player's first hit of a fresh encounter (not already
+# tagged going in) is also the killing blow - broadcast server-wide when
+# announce is on. Shared across whichever SCDI-family products are
+# installed, instead of each keeping its own independent count: a hit via
+# one product and the kill via another still count as the same encounter.
+one-shot:
+  announce: true
+  # empty (default) = the original built-in line: "⚔ <player> was
+  # ONE-SHOT!". Any other value replaces it entirely - {player}/{attacker}
+  # are substituted for the victim's/attacker's name, & is
+  # translated to color codes.
+  # Clear it back to "" any time to get the original line back.
+  message: ""
+  # if true, a hit still counts toward one-shot detection even if the
+  # victim was already tagged going into it - normally only a fresh,
+  # untagged encounter's first hit can be a one-shot.
+  ignore-tag: false
+  cooldown-enabled: false
+  cooldown-seconds: 10
+  # empty (default) = no sound - a one-shot already broadcasts a chat
+  # message, so this is opt-in, not on by default.
+  sound: ""
+  sound-pitch: 1.0
+  sound-volume: 1.0
+  # off (default): only players near the victim's death location hear it.
+  # on: every online player hears it, matching the broadcast message.
+  sound-global: false
+
+# test-dummy system: a static Mannequin target for testing without a
+# second real player. Shared across whichever SCDI-family products are
+# installed - a server running only SCDE (no SCDI) still gets dummy
+# testing as long as SCDCC is here. dummy.allow-player-spawn/tagging/
+# proximity-tagging (whether hitting a dummy tags the attacker, whether a
+# nearby dummy counts for proximity tagging, whether non-admins can spawn
+# one) stay per-product settings, not here - those need each product's
+# own CombatManager/permission checks.
+dummy:
+  spawn-cooldown-seconds: 30
+  max-per-player: 2
+  max-total: 10
+  max-health: 1000.0
+  # simulated health pool that actually gates death/one-shot detection,
+  # sized to a normal player's health - the real Mannequin health above is
+  # just a large safety buffer, so sustained damage kills a dummy the same
+  # way it would a real player, not just a single huge hit.
+  one-shot-damage: 20.0
+  invincible-default: false
+  immobile: true
+  pinned-default: false
+  no-gravity: false
+  look-at-player: true
+  look-range: 5.0
+  regen-enabled: true
+  regen-delay-seconds: 5
+  regen-amount: 1.0
+  regen-interval-ticks: 20
+  show-health: true
+  damage-numbers: true
+  announce-one-shot: true
+  announce-time-to-kill: true
+  pickup-items: false
+  # chat announcements (one-shot, time-to-kill, cheated-death) only reach
+  # players within this many blocks of the dummy. 0 or negative falls back
+  # to a true server-wide broadcast.
+  announce-range: 24.0
+  announce-cheated-death: false
+  extinguish-in-combat: false
+  extinguish-on-cheat-death: true
+  cheat-death-invulnerability: false
+  cheat-death-invulnerability-ticks: 20
+  cheat-death-sound-totem: true
+  cheat-death-sound-allay: true
+  cheat-death-particle: "minecraft:electric_spark"
+  dps-window-ticks: 40
+
+# combined display: when two or more SCDI-family products are installed
+# together, their per-product actionbar fragments and floating timer
+# fragments are joined into one line instead of fighting/flickering each
+# other, and their fresh-tag titles collapse into one shared popup. Each
+# product's own icon/color/wording for ITS fragment stays fully
+# per-product (see that product's own config.yml) - only the shared
+# frame around them lives here.
+display:
+  # the space between two products' fragments when combined, e.g. the gap
+  # in "⚔ 8s  ✦ 3s". Change to something like " | " to separate more
+  # visibly.
+  fragment-separator: " "
+  # the shared title shown whenever ANY installed product freshly tags a
+  # player, above whatever per-product fragments are currently combined
+  # beneath it.
+  title-main-text: "⚠ In Combat!"
+  title-main-color: "red"
+  # fade-in/stay/fade-out for that shared title, in ms.
+  title-fade-in-ms: 0
+  title-stay-ms: 1000
+  title-fade-out-ms: 250
+  # ticks the shared floating timer display smoothly glides over on each
+  # reposition instead of snapping instantly. 0 disables smoothing.
+  timer-teleport-duration-ticks: 3
+  # off (default): no title pops when combat ends, same as before this
+  # setting existed - each product only sends its own actionbar line. on:
+  # once the LAST installed product still holding a tag on a player also
+  # releases them, one combined title pops (using title-release-text/color
+  # and the same fade-in/stay/fade-out above), naming every product that
+  # was actually part of the encounter via the same combined-actionbar
+  # line as the subtitle - not just whichever product happened to release
+  # last, which is all a player used to see.
+  title-on-release: false
+  title-release-text: "✔ Safe!"
+  title-release-color: "green"
+  # off (default): every product's own "Tagged!"/symbol flash label shows
+  # in the combined actionbar - two or three products tagging the same
+  # player at once each show their own label back to back. on: only the
+  # first product to tag them (of however many do, at once or close
+  # together) shows the label; the rest still contribute their own
+  # icon+countdown to the combined line, just without a repeated label.
+  combine-tag-flash-label: false
+
+sounds:
+  # off (default): every installed product plays its own combat/retag/safe
+  # sound completely independently, exactly like before this setting
+  # existed - two products tagging the same player at once means you hear
+  # both sounds stacked. on: only the first product to trigger a given
+  # sound for a player wins, the rest stay silent instead of layering an
+  # audibly-doubled sound. Each product still uses its OWN configured
+  # sound/pitch/volume when it wins the claim - this only decides WHETHER
+  # a product's sound plays, never WHICH sound.
+  combine-sounds: false
