@@ -47,4 +47,9 @@ This is a standard dual-licensing setup: the terms above apply to everyone
 by default, but the copyright holder can independently grant different
 terms to specific licensees on a case-by-case basis.
 
-Same terms and pricing as [Combat Disabled Items](https://github.com/sacdj1/combat-disabled-items) - see that repo's README for the current commercial pricing tiers.
+This plugin is the shared library for the Combat Disabled Items, Combat
+Cooldown Items and Combat Disabled Effects family. It isn't sold separately:
+a commercial license for it is included when you license two or more of those
+products for the same server. See the
+[Combat Disabled Items README](https://github.com/sacdj1/combat-disabled-items#bundles)
+for current bundle pricing.
